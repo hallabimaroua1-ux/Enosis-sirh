@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EnosisConnect — SIRH</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#EEF4FF;}
+::-webkit-scrollbar{width:6px;} ::-webkit-scrollbar-track{background:#f1f1f1;} ::-webkit-scrollbar-thumb{background:#1A5CB8;border-radius:3px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const C = {
+  navy:"#1A5CB8", accent:"#F5A623", sky:"#1A6FE8",
+  bg:"#EEF4FF", white:"#FFFFFF", success:"#15803D",
+  danger:"#DC2626", warn:"#D97706", muted:"#64748B", border:"#C8D8F0",
+};
+
+const REGIONS = ["Atlantic Détail","Grand Casablanca Détail","Centre Oriental Détail","Tadla Tafilalte Détail","Sud Détail"];
+const RICONS = {"Atlantic Détail":"🌊","Grand Casablanca Détail":"🏙️","Centre Oriental Détail":"🏔️","Tadla Tafilalte Détail":"🌴","Sud Détail":"☀️"};
+const FONCTIONS = ["Commercial","Livreur","Vendeur","Prévendeur","Aide Livreur","Aide Vendeur"];
+const STATUTS = ["Actif","En congé","Arrêt maladie","Suspendu","En préavis","Démissionnaire","Licencié","Transféré"];
+const ROLES = {
+  admin:{label:"DRH",icon:"🛡️",color:"#7C3AED",badge:"Direction RH"},
+  rrh:{label:"RRH",icon:"👩‍💼",color:"#0369A1",badge:"Resp. RH"},
+  paie:{label:"Resp. Paie",icon:"💰",color:"#065F46",badge:"Responsable Paie"},
+  regional:{label:"Régional",icon:"🗺️",color:"#0891B2",badge:"Directeur Régional"},
+  supervisor:{label:"Superviseur",icon:"👔",color:"#4338CA",badge:"Superviseur Terrain"},
+  employee:{label:"Collaborateur",icon:"👤",color:"#1A5CB8",badge:"Collaborateur"},
+};
+const DEMANDE_TYPES = [
+  {id:"conge",label:"Congé annuel",icon:"🏖️",dest:"rrh",desc:"Congé payé"},
+  {id:"conge_exc",label:"Congé exceptionnel",icon:"🙏",dest:"rrh",desc:"Mariage, naissance…"},
+  {id:"maladie",label:"Arrêt maladie",icon:"🏥",dest:"rrh",desc:"Joindre justificatif"},
+  {id:"avance",label:"Avance sur salaire",icon:"💵",dest:"paie",desc:"Remboursable"},
+  {id:"attestation",label:"Attestation travail",icon:"📋",dest:"rrh",desc:"Sous 48h"},
+  {id:"att_salaire",label:"Attestation salaire",icon:"💼",dest:"paie",desc:"Brut/net"},
+  {id:"visa",label:"Dossier Visa",icon:"✈️",dest:"rrh",desc:"Pour ambassade"},
+  {id:"pret",label:"Prêt entreprise",icon:"🏦",dest:"paie",desc:"Selon politique"},
+  {id:"transfert",label:"Transfert région",icon:"🔀",dest:"rrh",desc:"Changement poste"},
+];
+
+const EMPS = [
+  {matricule:"RH001",password:"1972-03-15",nom:"Fatima Zahra Idrissi",region:"Grand Casablanca Détail",fonction:"DRH",role:"admin",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2010-01-01",dateFinContrat:null,tel:"0600 001 001",superviseur:"",regional:""},
+  {matricule:"RH002",password:"1980-07-22",nom:"Samira Benali",region:"Grand Casablanca Détail",fonction:"RRH",role:"rrh",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2013-03-01",dateFinContrat:null,tel:"0600 001 002",superviseur:"RH001",regional:""},
+  {matricule:"RH003",password:"1978-11-05",nom:"Khalid Ouazzani",region:"Grand Casablanca Détail",fonction:"Resp. Paie",role:"paie",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2012-06-01",dateFinContrat:null,tel:"0600 001 003",superviseur:"RH001",regional:""},
+  {matricule:"REG01",password:"1975-04-10",nom:"Hassan Alaoui",region:"Atlantic Détail",fonction:"Régional",role:"regional",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2011-01-01",dateFinContrat:null,tel:"0600 010 001",superviseur:"RH001",regional:"REG01"},
+  {matricule:"REG02",password:"1973-09-18",nom:"Nadia Cherkaoui",region:"Grand Casablanca Détail",fonction:"Régional",role:"regional",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2010-06-01",dateFinContrat:null,tel:"0600 010 002",superviseur:"RH001",regional:"REG02"},
+  {matricule:"SUP01",password:"1985-03-20",nom:"Imane Moussaoui",region:"Atlantic Détail",fonction:"Superviseur",role:"supervisor",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2016-01-01",dateFinContrat:null,tel:"0600 020 001",superviseur:"REG01",regional:"REG01"},
+  {matricule:"SUP02",password:"1983-08-12",nom:"Amine Berrada",region:"Grand Casablanca Détail",fonction:"Superviseur",role:"supervisor",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2015-06-01",dateFinContrat:null,tel:"0600 020 002",superviseur:"REG02",regional:"REG02"},
+  {matricule:"EMP001",password:"1993-05-14",nom:"Karim Tahiri",region:"Atlantic Détail",fonction:"Commercial",role:"employee",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2019-03-01",dateFinContrat:null,tel:"0600 100 001",superviseur:"SUP01",regional:"REG01"},
+  {matricule:"EMP002",password:"1995-11-22",nom:"Nassim Ouali",region:"Atlantic Détail",fonction:"Livreur",role:"employee",statut:"Actif",typeContrat:"CDD",dateEmbauche:"2022-01-10",dateFinContrat:"2025-12-31",tel:"0600 100 002",superviseur:"SUP01",regional:"REG01"},
+  {matricule:"EMP003",password:"1991-07-08",nom:"Yassine Idrissi",region:"Grand Casablanca Détail",fonction:"Prévendeur",role:"employee",statut:"En congé",typeContrat:"CDI",dateEmbauche:"2020-06-01",dateFinContrat:null,tel:"0600 100 003",superviseur:"SUP02",regional:"REG02"},
+  {matricule:"EMP004",password:"1996-02-17",nom:"Zineb Bakkali",region:"Grand Casablanca Détail",fonction:"Vendeur",role:"employee",statut:"Actif",typeContrat:"CDD",dateEmbauche:"2023-03-01",dateFinContrat:"2025-12-31",tel:"0600 100 004",superviseur:"SUP02",regional:"REG02"},
+  {matricule:"EMP005",password:"1990-09-03",nom:"Mehdi Essaadi",region:"Centre Oriental Détail",fonction:"Aide Livreur",role:"employee",statut:"En préavis",typeContrat:"CDI",dateEmbauche:"2018-04-15",dateFinContrat:null,tel:"0600 100 005",superviseur:"REG01",regional:"REG03"},
+  {matricule:"EMP006",password:"1994-12-30",nom:"Salma Bensouda",region:"Tadla Tafilalte Détail",fonction:"Aide Vendeur",role:"employee",statut:"Actif",typeContrat:"CDI",dateEmbauche:"2021-09-01",dateFinContrat:null,tel:"0600 100 006",superviseur:"REG01",regional:"REG04"},
+];
+
+const INIT_PT = [
+  {id:1,matricule:"EMP001",date:"2025-06-23",entree:"08:05",sortie:"17:10",statut:"En attente",commentaire:""},
+  {id:2,matricule:"EMP001",date:"2025-06-24",entree:"08:00",sortie:"17:00",statut:"Validé",commentaire:"RAS"},
+  {id:3,matricule:"EMP002",date:"2025-06-24",entree:"09:30",sortie:"17:00",statut:"En attente",commentaire:""},
+  {id:4,matricule:"EMP004",date:"2025-06-24",entree:"08:10",sortie:"17:05",statut:"En attente",commentaire:""},
+];
+const INIT_DEM = [
+  {id:1,matricule:"EMP001",type:"attestation",label:"Attestation de travail",date:"2025-06-20",statut:"Traitée",commentaire:"Envoyé par email",details:{}},
+  {id:2,matricule:"EMP003",type:"conge",label:"Congé annuel",date:"2025-06-15",statut:"Approuvée",commentaire:"Bon congé !",details:{dateDebut:"2025-06-16",dateFin:"2025-06-30"}},
+  {id:3,matricule:"EMP004",type:"avance",label:"Avance sur salaire",date:"2025-06-22",statut:"En attente",commentaire:"",details:{montant:"3000 MAD",motif:"Urgence familiale"}},
+];
+
+const sStyle = s => ({
+  "Validé":{bg:"#DCFCE7",c:"#15803D"},"En attente":{bg:"#FEF9C3",c:"#92400E"},
+  "Rejeté":{bg:"#FEE2E2",c:"#DC2626"},"Actif":{bg:"#DBEAFE",c:"#1D4ED8"},
+  "En congé":{bg:"#FEF9C3",c:"#92400E"},"Arrêt maladie":{bg:"#FEE2E2",c:"#DC2626"},
+  "Suspendu":{bg:"#FEE2E2",c:"#DC2626"},"En préavis":{bg:"#FEF3C7",c:"#B45309"},
+  "Démissionnaire":{bg:"#F1F5F9",c:"#64748B"},"Licencié":{bg:"#FEE2E2",c:"#991B1B"},
+  "Transféré":{bg:"#E0E7FF",c:"#4338CA"},"Approuvée":{bg:"#DCFCE7",c:"#15803D"},
+  "Refusée":{bg:"#FEE2E2",c:"#DC2626"},"Traitée":{bg:"#F0FDF4",c:"#15803D"},
+  "En cours":{bg:"#EFF6FF",c:"#1D4ED8"},
+}[s]||{bg:"#F1F5F9",c:"#64748B"});
+
+const Badge = ({label}) => { const s=sStyle(label); return <span style={{background:s.bg,color:s.c,borderRadius:20,padding:"2px 11px",fontSize:11,fontWeight:700,whiteSpace:"nowrap"}}>{label}</span>; };
+const Card = ({children,style={}}) => <div style={{background:C.white,borderRadius:14,padding:"18px 22px",boxShadow:"0 2px 12px rgba(26,92,184,0.08)",marginBottom:14,...style}}>{children}</div>;
+const Row = ({children,style={}}) => <div style={{display:"flex",alignItems:"center",...style}}>{children}</div>;
+const Inp = ({label,...p}) => <div><label style={{display:"block",fontSize:11,fontWeight:600,color:C.muted,marginBottom:4}}>{label}</label><input {...p} style={{width:"100%",padding:"9px 11px",border:"1.5px solid "+C.border,borderRadius:8,fontSize:13,boxSizing:"border-box",fontFamily:"inherit",...(p.style||{})}}/></div>;
+const Sel = ({label,options,...p}) => <div><label style={{display:"block",fontSize:11,fontWeight:600,color:C.muted,marginBottom:4}}>{label}</label><select {...p} style={{width:"100%",padding:"9px 11px",border:"1.5px solid "+C.border,borderRadius:8,fontSize:13,boxSizing:"border-box",background:C.white}}>{options.map(o=><option key={o} value={o}>{o}</option>)}</select></div>;
+const Txt = ({label,...p}) => <div><label style={{display:"block",fontSize:11,fontWeight:600,color:C.muted,marginBottom:4}}>{label}</label><textarea {...p} style={{width:"100%",padding:"9px 11px",border:"1.5px solid "+C.border,borderRadius:8,fontSize:13,boxSizing:"border-box",resize:"vertical",minHeight:72,...(p.style||{})}}/></div>;
+const Btn = ({children,variant,onClick,style={}}) => {
+  const bg=variant==="success"?C.success:variant==="danger"?C.danger:variant==="warn"?C.warn:variant==="ghost"?C.bg:variant==="accent"?C.accent:C.navy;
+  const col=variant==="ghost"?C.navy:C.white;
+  return <button onClick={onClick} style={{padding:"9px 18px",border:variant==="ghost"?"1px solid "+C.border:"none",borderRadius:8,fontWeight:700,cursor:"pointer",fontSize:12,background:bg,color:col,...style}}>{children}</button>;
+};
+const Av = ({ini,color,size=38}) => <div style={{width:size,height:size,borderRadius:"50%",background:color||C.navy,display:"flex",alignItems:"center",justifyContent:"center",fontWeight:800,color:C.white,fontSize:size*0.34,flexShrink:0}}>{ini}</div>;
+const getIni = n => n.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+const getDur = (e,s) => { if(!e||!s)return"—"; const d=(new Date("2000-01-01T"+s)-new Date("2000-01-01T"+e))/3600000; return d>0?(Math.round(d*10)/10)+"h":"—"; };
+
+const Logo = ({size=48}) => (
+  <svg width={size} height={size} viewBox="0 0 100 100" fill="none">
+    <path d="M18 48 C14 18,72 2,95 32 C105 46,102 60,90 68 C78 76,60 72,50 62" stroke="#F5A623" strokeWidth="10" strokeLinecap="round" fill="none"/>
+    <path d="M82 52 C86 82,28 98,5 68 C-5 54,-2 40,10 32 C22 24,40 28,50 38" stroke="#1A5CB8" strokeWidth="10" strokeLinecap="round" fill="none"/>
+  </svg>
+);
+
+const Toast = ({msg}) => !msg?null:(
+  <div style={{position:"fixed",top:18,right:18,background:msg.t==="ok"?C.success:C.danger,color:C.white,borderRadius:10,padding:"11px 18px",fontSize:13,fontWeight:600,zIndex:9999,boxShadow:"0 8px 24px rgba(0,0,0,0.18)"}}>
+    {msg.t==="ok"?"✅":"⚠️"} {msg.text}
+  </div>
+);
+
+const Login = ({onLogin}) => {
+  const [mat,setMat]=useState(""); const [dob,setDob]=useState(""); const [err,setErr]=useState(""); const [loading,setLoading]=useState(false);
+  const go=()=>{ setErr(""); setLoading(true); setTimeout(()=>{ const e=EMPS.find(e=>e.matricule===mat.toUpperCase().trim()&&e.password===dob); if(e)onLogin(e); else setErr("Matricule ou date de naissance incorrects."); setLoading(false); },700); };
+  const demos=[{mat:"RH001",dob:"1972-03-15",role:"DRH"},{mat:"RH002",dob:"1980-07-22",role:"RRH"},{mat:"RH003",dob:"1978-11-05",role:"Resp. Paie"},{mat:"REG01",dob:"1975-04-10",role:"Régional"},{mat:"SUP01",dob:"1985-03-20",role:"Superviseur"},{mat:"EMP001",dob:"1993-05-14",role:"Commercial"}];
+  return (
+    <div style={{minHeight:"100vh",background:"linear-gradient(145deg,#0D3B8C 0%,#1A5CB8 60%,#1042A0 100%)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}>
+      <div style={{background:C.white,borderRadius:24,padding:"42px 36px",width:"100%",maxWidth:400,boxShadow:"0 40px 100px rgba(0,0,0,0.28)"}}>
+        <div style={{textAlign:"center",marginBottom:28}}>
+          <Logo size={80}/>
+          <div style={{marginTop:8}}>
+            <div style={{fontSize:26,fontWeight:900,color:C.navy}}>Enosis</div>
+            <div style={{fontSize:10,fontWeight:700,letterSpacing:"4px",color:C.white,background:C.accent,padding:"2px 10px",borderRadius:3,display:"inline-block",marginTop:2}}>GROUP</div>
+          </div>
+          <div style={{width:44,height:3,background:"linear-gradient(90deg,"+C.navy+","+C.accent+")",borderRadius:2,margin:"16px auto 10px"}}/>
+          <div style={{fontSize:20,fontWeight:800,color:C.navy}}>Enosis<span style={{color:C.accent}}>Connect</span></div>
+          <div style={{color:C.muted,fontSize:12,marginTop:3,fontStyle:"italic"}}>"Toutes vos équipes, un seul espace"</div>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",gap:12,marginBottom:14}}>
+          <Inp label="Matricule" placeholder="Ex: EMP001" value={mat} onChange={e=>setMat(e.target.value)} style={{fontFamily:"monospace",letterSpacing:1}}/>
+          <Inp label="Date de naissance" type="date" value={dob} onChange={e=>setDob(e.target.value)}/>
+        </div>
+        {err&&<div style={{background:"#FEE2E2",color:C.danger,borderRadius:8,padding:"9px 13px",fontSize:12,marginBottom:12,fontWeight:500}}>⚠️ {err}</div>}
+        <button onClick={go} style={{width:"100%",padding:"13px",background:"linear-gradient(90deg,"+C.navy+","+C.sky+")",color:C.white,border:"none",borderRadius:10,fontWeight:800,fontSize:14,cursor:"pointer"}}>
+          {loading?"Connexion…":"Se connecter →"}
+        </button>
+        <div style={{marginTop:14,background:C.bg,borderRadius:10,padding:"10px 13px"}}>
+          <div style={{fontSize:10,fontWeight:700,color:C.muted,marginBottom:6,textTransform:"uppercase",letterSpacing:.5}}>Comptes démo — cliquer</div>
+          {demos.map(a=>(
+            <div key={a.mat} onClick={()=>{setMat(a.mat);setDob(a.dob);}} style={{display:"flex",justifyContent:"space-between",padding:"4px 0",cursor:"pointer",borderBottom:"1px solid "+C.border,fontSize:12}}>
+              <span style={{fontFamily:"monospace",color:C.sky,fontWeight:600}}>{a.mat}</span>
+              <span style={{color:C.muted}}>{a.role}</span>
+            </div>
+          ))}
+        </div>
+        <div style={{textAlign:"center",marginTop:12,fontSize:10,color:C.muted}}>© 2025 Enosis Group — EnosisConnect SIRH</div>
+      </div>
+    </div>
+  );
+};
+
+const NAV = role => [
+  {id:"dashboard",icon:"🏠",label:"Tableau de bord"},
+  {id:"profil",icon:"👤",label:"Mon Profil"},
+  {id:"pointage",icon:"🕐",label:"Pointage"},
+  {id:"demandes",icon:"📨",label:"Mes Demandes"},
+  ...(["supervisor","regional","admin","rrh","paie"].includes(role)?[{id:"validation",icon:"✅",label:"Valider Pointages"}]:[]),
+  ...(["rrh","admin"].includes(role)?[{id:"dem_rh",icon:"📬",label:"Demandes RH"}]:[]),
+  ...(["paie","admin"].includes(role)?[{id:"dem_paie",icon:"💰",label:"Demandes Paie"}]:[]),
+  ...(["regional","admin","rrh"].includes(role)?[{id:"region",icon:"🗺️",label:"Vue Région"}]:[]),
+  ...(["admin","rrh"].includes(role)?[{id:"effectif",icon:"👥",label:"Effectif Global"}]:[]),
+];
+
+const Sidebar = ({active,onNav,user,onLogout,col,setCol}) => {
+  const nav=NAV(user.role); const ri=ROLES[user.role];
+  return (
+    <div style={{width:col?62:230,background:"linear-gradient(180deg,#0D3B8C 0%,#1A5CB8 100%)",height:"100vh",position:"fixed",left:0,top:0,display:"flex",flexDirection:"column",transition:"width .25s",zIndex:100,boxShadow:"4px 0 24px rgba(13,59,140,0.3)"}}>
+      <div style={{padding:col?"14px 10px":"14px 16px",borderBottom:"1px solid rgba(255,255,255,0.1)",display:"flex",alignItems:"center",justifyContent:"space-between",minHeight:58,background:"rgba(0,0,0,0.12)"}}>
+        {!col&&<Row style={{gap:8}}><Logo size={28}/><div><div style={{color:C.white,fontWeight:900,fontSize:13}}>Enosis<span style={{color:C.accent}}>Connect</span></div><div style={{color:"rgba(255,255,255,0.4)",fontSize:9}}>Système RH</div></div></Row>}
+        {col&&<Logo size={26}/>}
+        <button onClick={()=>setCol(!col)} style={{background:"rgba(255,255,255,0.12)",border:"none",color:C.white,borderRadius:7,padding:"5px 8px",cursor:"pointer",fontSize:11,marginLeft:col?0:"auto"}}>{col?"▶":"◀"}</button>
+      </div>
+      {!col&&(
+        <div style={{padding:"12px 16px",borderBottom:"1px solid rgba(255,255,255,0.1)"}}>
+          <Row style={{gap:10}}><Av ini={getIni(user.nom)} color={ri.color} size={40}/>
+            <div style={{overflow:"hidden"}}>
+              <div style={{color:C.white,fontWeight:700,fontSize:13,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{user.nom.split(" ")[0]}</div>
+              <div style={{color:"rgba(255,255,255,0.5)",fontSize:10}}>{user.matricule}</div>
+              <span style={{fontSize:9,background:ri.color+"33",color:C.accent,borderRadius:10,padding:"1px 7px",fontWeight:700,display:"inline-block",marginTop:2}}>{ri.icon} {ri.label}</span>
+            </div>
+          </Row>
+          {user.region&&<div style={{marginTop:6,fontSize:10,color:"rgba(255,255,255,0.4)"}}>{RICONS[user.region]||"📍"} {user.region}</div>}
+        </div>
+      )}
+      <nav style={{flex:1,padding:"8px 0",overflowY:"auto"}}>
+        {nav.map(n=>(
+          <button key={n.id} onClick={()=>onNav(n.id)} style={{width:"100%",display:"flex",alignItems:"center",gap:9,padding:col?"11px 0":"11px 16px",justifyContent:col?"center":"flex-start",background:active===n.id?"rgba(245,166,35,0.18)":"transparent",borderLeft:active===n.id?"3px solid "+C.accent:"3px solid transparent",border:"none",color:active===n.id?C.white:"rgba(255,255,255,0.58)",fontWeight:active===n.id?700:400,fontSize:12,cursor:"pointer"}}>
+            <span style={{fontSize:16}}>{n.icon}</span>{!col&&n.label}
+          </button>
+        ))}
+      </nav>
+      <button onClick={onLogout} style={{margin:8,padding:9,background:"rgba(220,38,38,0.18)",color:"#FCA5A5",border:"none",borderRadius:8,cursor:"pointer",fontWeight:600,fontSize:12}}>{col?"🚪":"🚪 Déconnexion"}</button>
+    </div>
+  );
+};
+
+const Dashboard = ({user,employees,pointages,demandes}) => {
+  const isRH=["admin","rrh","paie"].includes(user.role);
+  const isTeam=isRH||user.role==="regional"||user.role==="supervisor";
+  const myPt=pointages.filter(p=>p.matricule===user.matricule);
+  const myDem=demandes.filter(d=>d.matricule===user.matricule);
+  const all=employees.filter(e=>!["admin","rrh","paie"].includes(e.role));
+  const departs=all.filter(e=>["En préavis","Démissionnaire","Licencié"].includes(e.statut)).length;
+  const pendingPt=pointages.filter(p=>p.statut==="En attente").length;
+  const stats=isTeam?[
+    {label:"Collaborateurs",value:all.length,icon:"👥",color:C.navy},
+    {label:"Actifs",value:all.filter(e=>e.statut==="Actif").length,icon:"✅",color:C.success},
+    {label:"Départs",value:departs,icon:"🚪",color:C.danger},
+    {label:"Pointages en attente",value:pendingPt,icon:"⏳",color:C.warn},
+  ]:[
+    {label:"Mes pointages",value:myPt.length,icon:"📅",color:C.navy},
+    {label:"Validés",value:myPt.filter(p=>p.statut==="Validé").length,icon:"✅",color:C.success},
+    {label:"Mes demandes",value:myDem.length,icon:"📨",color:C.sky},
+    {label:"En attente",value:myDem.filter(d=>d.statut==="En attente").length,icon:"⏳",color:C.warn},
+  ];
+  return (
+    <div>
+      <div style={{marginBottom:20}}>
+        <Row style={{gap:10,flexWrap:"wrap"}}>
+          <h2 style={{fontSize:20,fontWeight:800,color:C.navy,margin:0}}>Bonjour, {user.nom.split(" ")[0]} 👋</h2>
+          <span style={{background:ROLES[user.role].color+"18",color:ROLES[user.role].color,borderRadius:20,padding:"3px 11px",fontSize:11,fontWeight:700}}>{ROLES[user.role].icon} {ROLES[user.role].badge}</span>
+        </Row>
+        {user.region&&<p style={{color:C.muted,margin:"4px 0 0",fontSize:12}}>{RICONS[user.region]||"📍"} {user.region}</p>}
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:10,marginBottom:18}}>
+        {stats.map((s,i)=><Card key={i} style={{textAlign:"center",padding:"16px 12px",margin:0}}><div style={{fontSize:24,marginBottom:5}}>{s.icon}</div><div style={{fontSize:26,fontWeight:800,color:s.color}}>{s.value}</div><div style={{fontSize:10,color:C.muted,marginTop:2}}>{s.label}</div></Card>)}
+      </div>
+      {departs>0&&isTeam&&<div style={{background:"#FEF2F2",border:"1px solid #FECACA",borderRadius:11,padding:"12px 16px",display:"flex",gap:10,alignItems:"center",marginBottom:14}}><span style={{fontSize:22}}>⚠️</span><div><div style={{fontWeight:700,color:C.danger,fontSize:13}}>{departs} départ(s) en cours</div><div style={{fontSize:11,color:C.muted}}>Vérifiez la section Effectif.</div></div></div>}
+      {isRH&&<Card><div style={{fontWeight:700,color:C.navy,fontSize:14,marginBottom:12}}>🗺️ Effectif par région</div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(110px,1fr))",gap:8}}>{REGIONS.map(r=>{const n=employees.filter(e=>e.region===r&&!["admin","rrh","paie"].includes(e.role)).length;const a=employees.filter(e=>e.region===r&&e.statut==="Actif").length;return<div key={r} style={{background:C.bg,borderRadius:9,padding:"12px 8px",textAlign:"center"}}><div style={{fontSize:20}}>{RICONS[r]}</div><div style={{fontSize:18,fontWeight:800,color:C.navy,marginTop:4}}>{n}</div><div style={{fontSize:9,color:C.navy,fontWeight:700,marginTop:2,lineHeight:1.3}}>{r.replace(" Détail","")}</div><div style={{fontSize:9,color:C.success,marginTop:2}}>{a} actifs</div></div>})}</div></Card>}
+      {!isTeam&&myDem.length>0&&<Card><div style={{fontWeight:700,color:C.navy,fontSize:14,marginBottom:12}}>📨 Dernières demandes</div>{myDem.slice(0,3).map(d=><div key={d.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"8px 0",borderBottom:"1px solid "+C.border}}><div><div style={{fontWeight:600,fontSize:13}}>{d.label}</div><div style={{fontSize:11,color:C.muted}}>{d.date}</div></div><Badge label={d.statut}/></div>)}</Card>}
+    </div>
+  );
+};
+
+const Profil = ({user,employees}) => {
+  const sup=employees.find(e=>e.matricule===user.superviseur);
+  const reg=employees.find(e=>e.matricule===user.regional);
+  return (
+    <div>
+      <h2 style={{fontSize:19,fontWeight:800,color:C.navy,marginBottom:16}}>Mon Profil</h2>
+      <Card>
+        <Row style={{gap:16,marginBottom:20,paddingBottom:16,borderBottom:"1px solid "+C.border}}>
+          <Av ini={getIni(user.nom)} color={ROLES[user.role].color} size={68}/>
+          <div><div style={{fontSize:18,fontWeight:800,color:C.navy}}>{user.nom}</div><div style={{color:C.muted,fontSize:12,marginTop:2}}>{user.fonction} — {user.region}</div><Row style={{gap:7,marginTop:7,flexWrap:"wrap"}}><Badge label={user.statut}/><span style={{background:C.bg,color:C.navy,borderRadius:20,padding:"2px 10px",fontSize:11,fontWeight:700}}>{user.typeContrat}</span></Row></div>
+        </Row>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+          {[["🪪 Matricule",user.matricule],["📍 Région",user.region],["💼 Fonction",user.fonction],["📱 Téléphone",user.tel],["📅 Embauché le",user.dateEmbauche],["📄 Fin contrat",user.dateFinContrat||"Indéterminé"],["👔 Superviseur",sup?sup.nom:"—"],["🗺️ Régional",reg?reg.nom:"—"]].map(([k,v])=><div key={k} style={{background:C.bg,borderRadius:8,padding:"10px 13px"}}><div style={{fontSize:10,color:C.muted}}>{k}</div><div style={{fontWeight:600,color:C.navy,fontSize:12,marginTop:2}}>{v}</div></div>)}
+        </div>
+        {user.typeContrat==="CDD"&&user.dateFinContrat&&<div style={{marginTop:12,background:"#FEF9C3",borderRadius:8,padding:"10px 13px",fontSize:12,color:"#92400E"}}>⚠️ Contrat CDD expirant le <strong>{user.dateFinContrat}</strong> — Contactez les RH.</div>}
+      </Card>
+    </div>
+  );
+};
+
+const Pointage = ({user,pointages,setPointages,showToast}) => {
+  const [form,setForm]=useState({date:new Date().toISOString().split("T")[0],entree:"",sortie:""});
+  const myPt=pointages.filter(p=>p.matricule===user.matricule).sort((a,b)=>b.date.localeCompare(a.date));
+  const submit=()=>{if(!form.entree||!form.sortie){showToast("err","Remplissez l'entrée et la sortie.");return;}setPointages([{id:Date.now(),matricule:user.matricule,...form,statut:"En attente",commentaire:""},...pointages]);showToast("ok","Pointage soumis.");setForm(f=>({...f,entree:"",sortie:""}));};
+  return (
+    <div>
+      <h2 style={{fontSize:19,fontWeight:800,color:C.navy,marginBottom:16}}>Pointage</h2>
+      <Card>
+        <div style={{fontWeight:700,color:C.navy,fontSize:14,marginBottom:12}}>➕ Nouveau pointage</div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:12}}>
+          <Inp label="Date" type="date" value={form.date} onChange={e=>setForm(f=>({...f,date:e.target.value}))}/>
+          <Inp label="Entrée" type="time" value={form.entree} onChange={e=>setForm(f=>({...f,entree:e.target.value}))}/>
+          <Inp label="Sortie" type="time" value={form.sortie} onChange={e=>setForm(f=>({...f,sortie:e.target.value}))}/>
+        </div>
+        <Btn onClick={submit}>Soumettre</Btn>
+      </Card>
+      <Card>
+        <div style={{fontWeight:700,color:C.navy,fontSize:14,marginBottom:12}}>📋 Historique ({myPt.length})</div>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}>
+            <thead><tr style={{background:C.bg}}>{["Date","Entrée","Sortie","Durée","Statut","Commentaire"].map(h=><th key={h} style={{padding:"8px 11px",textAlign:"left",fontWeight:700,color:C.navy,fontSize:10}}>{h}</th>)}</tr></thead>
+            <tbody>{myPt.map((p,i)=><tr key={p.id} style={{borderBottom:"1px solid "+C.border,background:i%2?C.bg:C.white}}><td style={{padding:"8px 11px",fontWeight:600}}>{p.date}</td><td style={{padding:"8px 11px"}}>{p.entree}</td><td style={{padding:"8px 11px"}}>{p.sortie}</td><td style={{padding:"8px 11px",fontWeight:600,color:C.navy}}>{getDur(p.entree,p.sortie)}</td><td style={{padding:"8px 11px"}}><Badge label={p.statut}/></td><td style={{padding:"8px 11px",color:C.muted,fontStyle:"italic"}}>{p.commentaire||"—"}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+const Demandes = ({user,demandes,setDemandes,showToast}) => {
+  const [sel,setSel]=useState(null);
+  const [form,setForm]=useState({});
+  const myDem=demandes.filter(d=>d.matricule===user.matricule).sort((a,b)=>b.date.localeCompare(a.date));
+  const submit=()=>{if(!sel){showToast("err","Sélectionnez un type.");return;}setDemandes([{id:Date.now(),matricule:user.matricule,type:sel.id,label:sel.label,date:new Date().toISOString().split("T")[0],statut:"En attente",commentaire:"",details:{...form}},...demandes]);showToast("ok","Demande envoyée !");setSel(null);setForm({});};
+  return (
+    <div>
+      <h2 style={{fontSize:19,fontWeight:800,color:C.navy,marginBottom:16}}>Mes Demandes</h2>
+      <Card>
+        <div style={{fontWeight:700,color:C.navy,fontSize:14,marginBottom:12}}>📨 Nouvelle demande</div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(140px,1fr))",gap:9,marginBottom:sel?16:0}}>
+          {DEMANDE_TYPES.map(dt=><div key={dt.id} onClick={()=>{setSel(dt);setForm({});}} style={{background:sel&&sel.id===dt.id?C.navy:C.bg,color:sel&&sel.id===dt.id?C.white:C.navy,borderRadius:10,padding:"12px 10px",cursor:"pointer",textAlign:"center",border:"2px solid "+(sel&&sel.id===dt.id?C.accent:C.border)}}><div style={{fontSize:20,marginBottom:4}}>{dt.icon}</div><div style={{fontWeight:700,fontSize:11}}>{dt.label}</div><div style={{fontSize:9,marginTop:2,opacity:.7}}>{dt.desc}</div></div>)}
+        </div>
+        {sel&&<div style={{borderTop:"1px solid "+C.border,paddingTop:14}}>
+          <div style={{fontWeight:700,color:C.navy,fontSize:13,marginBottom:10}}>{sel.icon} {sel.label}</div>
+          <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
+            {(sel.id==="conge"||sel.id==="conge_exc")&&<><Inp label="Date début" type="date" value={form.dateDebut||""} onChange={e=>setForm(f=>({...f,dateDebut:e.target.value}))}/><Inp label="Date fin" type="date" value={form.dateFin||""} onChange={e=>setForm(f=>({...f,dateFin:e.target.value}))}/></>}
+            {sel.id==="maladie"&&<><Inp label="Date début" type="date" value={form.dateDebut||""} onChange={e=>setForm(f=>({...f,dateDebut:e.target.value}))}/><Inp label="Date reprise" type="date" value={form.dateReprise||""} onChange={e=>setForm(f=>({...f,dateReprise:e.target.value}))}/></>}
+            {(sel.id==="avance"||sel.id==="pret")&&<><Inp label="Montant (MAD)" type="number" placeholder="Ex: 3000" value={form.montant||""} onChange={e=>setForm(f=>({...f,montant:e.target.value}))}/><Inp label="Motif" placeholder="Ex: urgence" value={form.motif||""} onChange={e=>setForm(f=>({...f,motif:e.target.value}))}/></>}
+            {sel.id==="visa"&&<><Inp label="Pays" placeholder="Ex: France" value={form.pays||""} onChange={e=>setForm(f=>({...f,pays:e.target.value}))}/><Inp label="Date RDV ambassade" type="date" value={form.rdv||""} onChange={e=>setForm(f=>({...f,rdv:e.target.value}))}/></>}
+            {sel.id==="transfert"&&<><Sel label="Région souhaitée" options={REGIONS} value={form.regionDest||REGIONS[0]} onChange={e=>setForm(f=>({...f,regionDest:e.target.value}))}/><Sel label="Fonction souhaitée" options={FONCTIONS} value={form.fonctionDest||FONCTIONS[0]} onChange={e=>setForm(f=>({...f,fonctionDest:e.target.value}))}/></>}
+          </div>
+          <Txt label="Commentaire" placeholder="Infos supplémentaires…" value={form.commentaire||""} onChange={e=>setForm(f=>({...f,commentaire:e.target.value}))} style={{marginBottom:10}}/>
+          <Row style={{gap:10}}><Btn variant="accent" onClick={submit}>Envoyer →</Btn><Btn variant="ghost" onClick={()=>{setSel(null);setForm({});}}>Annuler</Btn></Row>
+        </div>}
+      </Card>
+      <Card>
+        <div style={{fontWeight:700,color:C.navy,fontSize:14,marginBottom:12}}>📋 Historique ({myDem.length})</div>
+        {myDem.length===0?<div style={{color:C.muted,fontSize:12,textAlign:"center",padding:"20px 0"}}>Aucune demande.</div>:myDem.map((d,i)=><div key={d.id} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",padding:"10px 0",borderBottom:i<myDem.length-1?"1px solid "+C.border:"none"}}><Row style={{gap:10,alignItems:"flex-start"}}><span style={{fontSize:20}}>{(DEMANDE_TYPES.find(t=>t.id===d.type)||{icon:"📄"}).icon}</span><div><div style={{fontWeight:600,fontSize:13,color:C.navy}}>{d.label}</div><div style={{fontSize:11,color:C.muted,marginTop:2}}>{d.date}</div>{d.commentaire&&<div style={{fontSize:11,color:C.muted,fontStyle:"italic",marginTop:2}}>💬 {d.commentaire}</div>}</div></Row><Badge label={d.statut}/></div>)}
+      </Card>
+    </div>
+  );
+};
+
+const Validation = ({user,employees,pointages,setPointages,showToast}) => {
+  const [comments,setComments]=useState({});
+  const [filter,setFilter]=useState("En attente");
+  const isRH=["admin","rrh","paie"].includes(user.role);
+  const teamMat=isRH?employees.map(e=>e.matricule):user.role==="regional"?employees.filter(e=>e.regional===user.matricule).map(e=>e.matricule):employees.filter(e=>e.superviseur===user.matricule).map(e=>e.matricule);
+  const list=pointages.filter(p=>teamMat.includes(p.matricule)&&(filter==="Tous"||p.statut===filter)).sort((a,b)=>b.date.localeCompare(a.date));
+  const emp=mat=>employees.find(e=>e.matricule===mat);
+  const handle=(id,action)=>{setPointages(pointages.map(p=>p.id===id?{...p,statut:action==="ok"?"Validé":"Rejeté",commentaire:comments[id]||""}:p));showToast(action==="ok"?"ok":"err",action==="ok"?"Pointage validé.":"Pointage rejeté.");setComments(c=>({...c,[id]:""}));};
+  return (
+    <div>
+      <h2 style={{fontSize:19,fontWeight:800,color:C.navy,marginBottom:16}}>Validation Pointages</h2>
+      <Row style={{gap:7,marginBottom:16,flexWrap:"wrap"}}>
+        {["En attente","Validé","Rejeté","Tous"].map(f=><button key={f} onClick={()=>setFilter(f)} style={{padding:"7px 14px",border:"none",borderRadius:20,cursor:"pointer",fontSize:11,fontWeight:600,background:filter===f?C.navy:C.bg,color:filter===f?C.white:C.navy}}>{f} ({pointages.filter(p=>teamMat.includes(p.matricule)&&(f==="Tous"||p.statut===f)).length})</button>)}
+      </Row>
+      {list.length===0?<Card><div style={{textAlign:"center",padding:"24px",color:C.muted}}>✅ Aucun pointage ici.</div></Card>:list.map(p=>{const e=emp(p.matricule);return(
+        <Card key={p.id}>
+          <Row style={{justifyContent:"space-between",marginBottom:12}}><Row style={{gap:9}}><Av ini={getIni(e?e.nom:"?")} color={e?ROLES[e.role].color:C.navy} size={40}/><div><div style={{fontWeight:700,fontSize:13}}>{e?e.nom:"?"}</div><div style={{fontSize:10,color:C.muted}}>{e?e.fonction:""} • {e?e.region:""}</div></div></Row><Badge label={p.statut}/></Row>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:7,marginBottom:p.statut==="En attente"?12:0}}>
+            {[["📅",p.date],["🕐",p.entree],["🕔",p.sortie],["⏱",getDur(p.entree,p.sortie)]].map(([ic,v])=><div key={ic} style={{background:C.bg,borderRadius:7,padding:"8px",textAlign:"center"}}><div style={{fontSize:14}}>{ic}</div><div style={{fontWeight:700,fontSize:12,color:C.navy,marginTop:2}}>{v}</div></div>)}
+          </div>
+          {p.statut==="En attente"&&<div><Inp label="Commentaire" placeholder="RAS…" value={comments[p.id]||""} onChange={e=>setComments(c=>({...c,[p.id]:e.target.value}))} style={{marginBottom:8}}/><Row style={{gap:8}}><Btn variant="success" onClick={()=>handle(p.id,"ok")} style={{flex:1}}>✅ Valider</Btn><Btn variant="danger" onClick={()=>handle(p.id,"ko")} style={{flex:1}}>❌ Rejeter</Btn></Row></div>}
+          {p.commentaire&&<div style={{marginTop:7,fontSize:11,color:C.muted,fontStyle:"italic"}}>💬 {p.commentaire}</div>}
+        </Card>
+      );})}
+    </div>
+  );
+};
+
+const DemandesRH = ({employees,demandes,setDemandes,showToast,isPaie}) => {
+  const [filter,setFilter]=useState("En attente");
+  const [comment,setComment]=useState({});
+  const types=isPaie?["avance","att_salaire","pret"]:DEMANDE_TYPES.filter(t=>t.dest==="rrh").map(t=>t.id);
+  const list=demandes.filter(d=>types.includes(d.type)&&(filter==="Toutes"||d.statut===filter)).sort((a,b)=>b.date.localeCompare(a.date));
+  const emp=mat=>employees.find(e=>e.matricule===mat);
+  const handle=(id,action)=>{const ns=action==="ok"?"Approuvée":action==="done"?"Traitée":"Refusée";setDemandes(demandes.map(d=>d.id===id?{...d,statut:ns,commentaire:comment[id]||""}:d));showToast(action==="ko"?"err":"ok",ns+".");setComment(c=>({...c,[id]:""}));};
+  return (
+    <div>
+      <h2 style={{fontSize:19,fontWeight:800,color:C.navy,marginBottom:16}}>{isPaie?"Demandes Paie":"Demandes RH"}</h2>
+      <Row style={{gap:7,marginBottom:16,flexWrap:"wrap"}}>
+        {["En attente","Approuvée","Traitée","Refusée","Toutes"].map(f=><button key={f} onClick={()=>setFilter(f)} style={{padding:"7px 13px",border:"none",borderRadius:20,cursor:"pointer",fontSize:11,fontWeight:600,background:filter===f?C.navy:C.bg,color:filter===f?C.white:C.navy}}>{f} ({demandes.filter(d=>types.includes(d.type)&&(f==="Toutes"||d.statut===f)).length})</button>)}
+      </Row>
+      {list.length===0?<Card><div style={{textAlign:"center",padding:"24px",color:C.muted}}>Aucune demande ici.</div></Card>:list.map(d=>{const e=emp(d.matricule);const dt=DEMANDE_TYPES.find(t=>t.id===d.type);return(
+        <Card key={d.id}>
+          <Row style={{justifyContent:"space-between",marginBottom:12}}><Row style={{gap:9}}><span style={{fontSize:26}}>{dt?dt.icon:"📄"}</span><div><div style={{fontWeight:700,fontSize:13}}>{d.label}</div><div style={{fontSize:10,color:C.muted}}>{e?e.nom:d.matricule} • {d.date}</div></div></Row><Badge label={d.statut}/></Row>
+          {d.details&&Object.keys(d.details).length>0&&<div style={{background:C.bg,borderRadius:8,padding:"9px 12px",marginBottom:10}}>{Object.entries(d.details).map(([k,v])=><div key={k} style={{display:"flex",gap:8,fontSize:12,marginBottom:3}}><span style={{color:C.muted,minWidth:100}}>{k}</span><span style={{fontWeight:600,color:C.navy}}>{v}</span></div>)}</div>}
+          {["En attente","Approuvée"].includes(d.statut)&&<div><Inp label="Réponse" placeholder="Votre réponse…" value={comment[d.id]||""} onChange={e=>setComment(c=>({...c,[d.id]:e.target.value}))} style={{marginBottom:8}}/><Row style={{gap:7,flexWrap:"wrap"}}>{d.statut==="En attente"&&<Btn variant="success" onClick={()=>handle(d.id,"ok")} style={{flex:1}}>✅ Approuver</Btn>}{d.statut==="Approuvée"&&<Btn onClick={()=>handle(d.id,"done")} style={{flex:1}}>📋 Traiter</Btn>}<Btn variant="danger" onClick={()=>handle(d.id,"ko")} style={{flex:1}}>❌ Refuser</Btn></Row></div>}
+          {d.commentaire&&<div style={{marginTop:7,fontSize:11,color:C.muted,fontStyle:"italic"}}>💬 {d.commentaire}</div>}
+        </Card>
+      );})}
+    </div>
+  );
+};
+
+const Effectif = ({employees,demandes}) => {
+  const [search,setSearch]=useState(""); const [selR,setSelR]=useState("Toutes"); const [selF,setSelF]=useState("Toutes"); const [selS,setSelS]=useState("Tous");
+  const all=employees.filter(e=>!["admin","rrh","paie"].includes(e.role));
+  const filtered=all.filter(e=>(selR==="Toutes"||e.region===selR)&&(selF==="Toutes"||e.fonction===selF)&&(selS==="Tous"||e.statut===selS)&&(!search||(e.nom+e.matricule).toLowerCase().includes(search.toLowerCase())));
+  const departs=all.filter(e=>["En préavis","Démissionnaire","Licencié"].includes(e.statut));
+  return (
+    <div>
+      <h2 style={{fontSize:19,fontWeight:800,color:C.navy,marginBottom:16}}>Effectif Global</h2>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8,marginBottom:14}}>
+        {[{l:"Total",v:all.length,c:C.navy},{l:"Actifs",v:all.filter(e=>e.statut==="Actif").length,c:C.success},{l:"Départs",v:departs.length,c:C.danger},{l:"Dem. en attente",v:demandes.filter(d=>d.statut==="En attente").length,c:C.warn}].map(s=><Card key={s.l} style={{textAlign:"center",padding:"13px 10px",margin:0}}><div style={{fontSize:20,fontWeight:800,color:s.c}}>{s.v}</div><div style={{fontSize:10,color:C.muted,marginTop:2}}>{s.l}</div></Card>)}
+      </div>
+      {departs.length>0&&<Card style={{border:"1.5px solid #FECACA",marginBottom:14}}><div style={{fontWeight:700,color:C.danger,fontSize:13,marginBottom:10}}>🚪 Départs ({departs.length})</div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(200px,1fr))",gap:8}}>{departs.map(e=><Row key={e.matricule} style={{justifyContent:"space-between",background:C.bg,borderRadius:8,padding:"9px 12px"}}><Row style={{gap:8}}><Av ini={getIni(e.nom)} color={C.danger} size={32}/><div><div style={{fontWeight:600,fontSize:12}}>{e.nom}</div><div style={{fontSize:10,color:C.muted}}>{e.region.replace(" Détail","")}</div></div></Row><Badge label={e.statut}/></Row>)}</div></Card>}
+      <Card>
+        <div style={{display:"grid",gridTemplateColumns:"2fr 1fr 1fr 1fr",gap:8,marginBottom:12}}>
+          <Inp placeholder="🔍 Nom ou matricule…" value={search} onChange={e=>setSearch(e.target.value)}/>
+          <Sel options={["Toutes",...REGIONS]} value={selR} onChange={e=>setSelR(e.target.value)}/>
+          <Sel options={["Toutes",...FONCTIONS]} value={selF} onChange={e=>setSelF(e.target.value)}/>
+          <Sel options={["Tous",...STATUTS]} value={selS} onChange={e=>setSelS(e.target.value)}/>
+        </div>
+        <div style={{overflowX:"auto"}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:11}}>
+            <thead><tr style={{background:C.bg}}>{["Nom","Matricule","Région","Fonction","Statut","Contrat"].map(h=><th key={h} style={{padding:"7px 10px",textAlign:"left",fontWeight:700,color:C.navy,fontSize:10}}>{h}</th>)}</tr></thead>
+            <tbody>{filtered.map((e,i)=><tr key={e.matricule} style={{borderBottom:"1px solid "+C.border,background:i%2?C.bg:C.white}}><td style={{padding:"7px 10px"}}><Row style={{gap:6}}><Av ini={getIni(e.nom)} color={ROLES[e.role].color} size={26}/><span style={{fontWeight:600}}>{e.nom}</span></Row></td><td style={{padding:"7px 10px",fontFamily:"monospace",color:C.muted,fontSize:10}}>{e.matricule}</td><td style={{padding:"7px 10px",fontSize:10}}>{e.region.replace(" Détail","")}</td><td style={{padding:"7px 10px"}}>{e.fonction}</td><td style={{padding:"7px 10px"}}><Badge label={e.statut}/></td><td style={{padding:"7px 10px"}}>{e.typeContrat}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+};
+
+function App() {
+  const [user,setUser]=useState(null);
+  const [page,setPage]=useState("dashboard");
+  const [employees,setEmployees]=useState(EMPS);
+  const [pointages,setPointages]=useState(INIT_PT);
+  const [demandes,setDemandes]=useState(INIT_DEM);
+  const [col,setCol]=useState(false);
+  const [toast,setToast]=useState(null);
+  const showToast=(t,text)=>{setToast({t,text});setTimeout(()=>setToast(null),3000);};
+  if(!user)return <Login onLogin={u=>{setUser(u);setPage("dashboard");}}/>;
+  const me=employees.find(e=>e.matricule===user.matricule)||user;
+  const sideW=col?62:230;
+  const pages={
+    dashboard:<Dashboard user={me} employees={employees} pointages={pointages} demandes={demandes}/>,
+    profil:<Profil user={me} employees={employees}/>,
+    pointage:<Pointage user={me} pointages={pointages} setPointages={setPointages} showToast={showToast}/>,
+    demandes:<Demandes user={me} demandes={demandes} setDemandes={setDemandes} showToast={showToast}/>,
+    validation:<Validation user={me} employees={employees} pointages={pointages} setPointages={setPointages} showToast={showToast}/>,
+    dem_rh:<DemandesRH employees={employees} demandes={demandes} setDemandes={setDemandes} showToast={showToast} isPaie={false}/>,
+    dem_paie:<DemandesRH employees={employees} demandes={demandes} setDemandes={setDemandes} showToast={showToast} isPaie={true}/>,
+    effectif:<Effectif employees={employees} demandes={demandes}/>,
+  };
+  return (
+    <div style={{fontFamily:"Segoe UI,Tahoma,sans-serif",background:C.bg,minHeight:"100vh"}}>
+      <Toast msg={toast}/>
+      <Sidebar active={page} onNav={setPage} user={me} onLogout={()=>{setUser(null);setPage("dashboard");}} col={col} setCol={setCol}/>
+      <main style={{marginLeft:sideW,padding:"24px 26px",minHeight:"100vh",transition:"margin-left .25s",maxWidth:1060,boxSizing:"border-box"}}>
+        {pages[page]||pages["dashboard"]}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
